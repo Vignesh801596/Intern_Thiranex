@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Login System</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); width: 100%; max-width: 380px; }
+    h2 { margin-top: 0; color: #1a202c; }
+    input { width: 100%; padding: 0.65rem; margin: 0.5rem 0 1rem; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; }
+    button { width: 100%; padding: 0.7rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; margin-bottom: 0.5rem; }
+    button.secondary { background: #475569; }
+    button.danger { background: #dc2626; }
+    .msg { margin-top: 1rem; font-size: 0.9rem; color: #1e293b; word-break: break-word; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="auth-section">
+      <h2>Secure Login System</h2>
+      <input type="email" id="email" placeholder="Email address" required />
+      <input type="password" id="password" placeholder="Password (min 8 chars)" required />
+      <button onclick="submitAuth('/login')">Login</button>
+      <button class="secondary" onclick="submitAuth('/register')">Register</button>
+    </div>
+
+    <div id="dashboard-section" class="hidden">
+      <h2>Welcome</h2>
+      <p id="user-info"></p>
+      <button class="danger" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="msg" id="message"></div>
+  </div>
+
+  <script>
+    const msgEl = document.getElementById('message');
+
+    async function submitAuth(endpoint) {
+      msgEl.textContent = '';
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        msgEl.textContent = data.error || 'Request failed';
+        return;
+      }
+
+      msgEl.textContent = data.message;
+      loadProfile();
+    }
+
+    async function loadProfile() {
+      const res = await fetch('/profile');
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('auth-section').classList.add('hidden');
+        document.getElementById('dashboard-section').classList.remove('hidden');
+        document.getElementById('user-info').textContent = `Logged in as: ${data.user.email}`;
+      }
+    }
+
+    async function logout() {
+      const res = await fetch('/logout', { method: 'POST' });
+      const data = await res.json();
+      document.getElementById('dashboard-section').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+      msgEl.textContent = data.message || 'Logged out';
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>
